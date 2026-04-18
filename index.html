@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phân Tích Cấu Trúc Đổ Vỡ - SaaS Core Banking 3D</title>
+    <style>
+        :root {
+            --bg-color: #0b1120;
+            --layer-gap: 140px;
+            --danger-color: #ef4444;
+            --danger-glow: rgba(239, 68, 68, 0.4);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 50% 50%, #1e293b 0%, #050505 100%);
+            color: white;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            perspective: 2000px;
+            user-select: none;
+        }
+
+        /* KHU VỰC 3D */
+        .scene-container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.5s ease;
+            cursor: grab;
+        }
+        
+        .scene-container:active {
+            cursor: grabbing;
+        }
+
+        .scene {
+            position: relative;
+            width: 600px;
+            height: 600px;
+            transform-style: preserve-3d;
+            --rx: 60deg;
+            --rz: -45deg;
+            transform: rotateX(var(--rx)) rotateZ(var(--rz)) translateZ(-100px);
+        }
+
+        .layer {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 16px;
+            transform-style: preserve-3d;
+            background: rgba(30, 41, 59, 0.4);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-wrap: wrap;
+            align-content: center;
+            justify-content: center;
+            gap: 20px;
+            padding: 40px;
+            box-sizing: border-box;
+            box-shadow: inset 0 0 40px rgba(0,0,0,0.5), 0 20px 50px rgba(0,0,0,0.3);
+            pointer-events: none;
+        }
+
+        .layer::before {
+            content: attr(data-title);
+            position: absolute;
+            top: -40px;
+            left: 0;
+            font-size: 24px;
+            font-weight: bold;
+            color: rgba(255, 255, 255, 0.9);
+            transform: translateZ(30px) rotateX(-90deg);
+            transform-origin: bottom;
+            text-shadow: 0 5px 10px rgba(0,0,0,0.5);
+            letter-spacing: 2px;
+        }
+
+        .layer-1 { transform: translateZ(calc(var(--layer-gap) * 3)); border-color: #38bdf8; background: rgba(14, 165, 233, 0.05); }
+        .layer-2 { transform: translateZ(calc(var(--layer-gap) * 2)); border-color: #f59e0b; background: rgba(245, 158, 11, 0.05); }
+        .layer-3 { transform: translateZ(calc(var(--layer-gap) * 1)); border-color: #10b981; background: rgba(16, 185, 129, 0.05); }
+        .layer-4 { transform: translateZ(0); border-color: #8b5cf6; background: rgba(139, 92, 246, 0.05); }
+
+        .box {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 20px;
+            border-radius: 12px;
+            font-weight: 600;
+            text-align: center;
+            transform: translateZ(30px);
+            box-shadow: -10px 10px 20px rgba(0,0,0,0.4);
+            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            pointer-events: auto;
+        }
+
+        .box span {
+            display: block;
+            font-size: 11px;
+            color: #94a3b8;
+            margin-top: 8px;
+            font-weight: 400;
+        }
+
+        /* Điểm nguy hiểm (Danger Nodes) */
+        .box.danger, .event-bus.danger {
+            border: 2px solid var(--danger-color);
+            background: rgba(69, 10, 10, 0.9);
+            box-shadow: 0 0 20px var(--danger-glow);
+            animation: pulse-danger 2s infinite;
+        }
+        
+        .box.danger::after, .event-bus.danger::after {
+            content: '⚠️ LỖI CHÍ MẠNG';
+            position: absolute;
+            top: -12px;
+            right: -10px;
+            background: var(--danger-color);
+            color: white;
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        @keyframes pulse-danger {
+            0% { box-shadow: 0 0 10px var(--danger-glow); }
+            50% { box-shadow: 0 0 30px rgba(239, 68, 68, 0.8); }
+            100% { box-shadow: 0 0 10px var(--danger-glow); }
+        }
+
+        .box:hover:not(.danger) {
+            transform: translateZ(60px) scale(1.05);
+            border-color: #fff;
+            box-shadow: -15px 15px 30px rgba(0,0,0,0.6), 0 0 20px rgba(255,255,255,0.2);
+        }
+        
+        .box.danger:hover {
+            transform: translateZ(60px) scale(1.05);
+            border-color: #f87171;
+            box-shadow: -15px 15px 30px rgba(239,68,68,0.4), 0 0 40px rgba(239,68,68,0.6);
+        }
+
+        .layer-1 .box:not(.danger) { border-bottom: 4px solid #38bdf8; }
+        .layer-2 .box:not(.danger) { border-bottom: 4px solid #f59e0b; width: 80%; }
+        .layer-3 .box:not(.danger) { border-bottom: 4px solid #10b981; min-width: 120px; }
+        .layer-4 .box:not(.danger) { border-bottom: 4px solid #8b5cf6; width: 40%; }
+
+        .event-bus {
+            width: 100%;
+            background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.5), transparent);
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px;
+            transform: translateZ(10px);
+            margin: 10px 0;
+            font-size: 14px;
+            letter-spacing: 5px;
+            font-weight: bold;
+            color: #34d399;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.3);
+            pointer-events: auto;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        /* BẢNG THÔNG TIN CHI TIẾT */
+        .info-panel {
+            position: fixed;
+            bottom: -500px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 700px;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-top: 4px solid #38bdf8;
+            border-radius: 16px 16px 0 0;
+            padding: 30px;
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.8);
+            transition: bottom 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+        }
+
+        .info-panel.show { bottom: 0; }
+        .info-panel.danger-mode { border-top: 4px solid var(--danger-color); background: rgba(30, 15, 15, 0.98); }
+
+        .close-btn { position: absolute; top: 15px; right: 20px; background: none; border: none; color: #94a3b8; font-size: 24px; cursor: pointer; transition: color 0.2s; }
+        .close-btn:hover { color: white; }
+        
+        .info-title { font-size: 22px; font-weight: bold; margin: 0 0 10px 0; color: #fff; }
+        .info-category { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: bold; margin-bottom: 15px; }
+        .info-desc { color: #cbd5e1; line-height: 1.6; margin-bottom: 15px; font-size: 15px; }
+        
+        .fatal-flaw-box {
+            background: rgba(239, 68, 68, 0.15);
+            border-left: 4px solid var(--danger-color);
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .info-panel.danger-mode .fatal-flaw-box { display: block; }
+        .fatal-title { color: #fca5a5; font-weight: bold; margin-bottom: 5px; font-size: 14px; }
+        .fatal-text { color: #fee2e2; font-size: 14px; line-height: 1.5; }
+
+        .instruction {
+            position: absolute;
+            top: 20px;
+            text-align: center;
+            width: 100%;
+            color: #f87171;
+            font-size: 16px;
+            letter-spacing: 1px;
+            z-index: 10;
+            background: rgba(0,0,0,0.6);
+            padding: 15px;
+            backdrop-filter: blur(5px);
+            border-bottom: 1px solid rgba(239, 68, 68, 0.3);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="instruction">
+        ⚠️ HỆ THỐNG ĐÃ SẬP: Nhấn giữ & kéo chuột để xoay. Click vào các module màu đỏ để xem nguyên nhân sụp đổ.
+    </div>
+
+    <div class="scene-container" id="scene-container">
+        <div class="scene" id="scene">
+            
+            <div class="layer layer-4" data-title="4. CLOUD & DATA FABRIC">
+                <div class="box danger" onclick="showInfo(event, 'db')">Distributed DB Cluster<span>(Shared Database)</span></div>
+                <div class="box" onclick="showInfo(event, 'data-lake')">Data Lakehouse<span>(Analytics)</span></div>
+                <div class="box danger" style="width: 80%;" onclick="showInfo(event, 'k8s')">K8s Cluster (Flat Network)<span>(Không có Cell-based Isolation)</span></div>
+            </div>
+
+            <div class="layer layer-3" data-title="3. COMPOSABLE MICROSERVICES">
+                <div class="box" onclick="showInfo(event, 'cif')">Customer Mgt.</div>
+                <div class="box danger" onclick="showInfo(event, 'account')">Accounts Engine<span>(Microservice sập do Timeout)</span></div>
+                
+                <div class="event-bus danger" onclick="showInfo(event, 'kafka')">KAFKA EVENT BUS (TẮC NGHẼN CỔ CHAI)</div>
+
+                <div class="box" onclick="showInfo(event, 'lending')">Lending</div>
+                <div class="box danger" onclick="showInfo(event, 'payment')">Payments Engine<span>(Cascading Failure)</span></div>
+                <div class="box" onclick="showInfo(event, 'treasury')">Treasury</div>
+            </div>
+
+            <div class="layer layer-2" data-title="2. API & SERVICE MESH">
+                <div class="box" onclick="showInfo(event, 'gateway')">API Gateway & Rate Limiting<span>(Không phân tách Tenant)</span></div>
+            </div>
+
+            <div class="layer layer-1" data-title="1. SaaS TENANTS">
+                <div class="box" onclick="showInfo(event, 'tenant1')">Bank A App<span>(Giao dịch bình thường)</span></div>
+                <div class="box danger" onclick="showInfo(event, 'tenant2')">Bank B Batch Job<span>(Gây quá tải hệ thống)</span></div>
+                <div class="box" onclick="showInfo(event, 'baas')">Fintech Partner<span>(Bị gián đoạn)</span></div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="info-panel" id="info-panel">
+        <button class="close-btn" onclick="closeInfo()">×</button>
+        <div class="info-category" id="info-category">Category</div>
+        <h2 class="info-title" id="info-title">Module Name</h2>
+        <div class="info-desc" id="info-desc">Mô tả...</div>
+        
+        <div class="fatal-flaw-box">
+            <div class="fatal-title">⚡ NGUYÊN NHÂN SỤP ĐỔ CHÍ MẠNG (POST-MORTEM):</div>
+            <div class="fatal-text" id="fatal-text">Phân tích lỗi...</div>
+        </div>
+    </div>
+
+    <script>
+        const moduleData = {
+            'tenant2': { cat: 'Tầng 1 - Client/Tenant', title: 'Khách hàng B (Bank B)', isDanger: true, desc: 'Đây là một ngân hàng thuê dịch vụ SaaS trên nền tảng Core. Họ vừa chạy một tiến trình hạch toán cuối ngày (EOD) cồng kềnh với hàng triệu giao dịch.', fatal: 'Noisy Neighbor (Hàng xóm ồn ào): Vì hệ thống SaaS thiết kế gộp chung (Shared everything), tải nặng từ Bank B đã hút cạn CPU/RAM của hệ thống, làm các giao dịch nhỏ lẻ của Bank A và Fintech bị nghẽn hoàn toàn.' },
+            'kafka': { cat: 'Tầng 3 - Event Driven', title: 'Kafka Event Bus (Trục sự kiện chung)', isDanger: true, desc: 'Nơi trung chuyển toàn bộ thông điệp giữa các Microservices.', fatal: 'Single Point of Failure: Do dùng chung 1 cụm Kafka cho tất cả Tenant, khi Bank B bắn vào 1 triệu sự kiện hạch toán lỗi, Kafka bị "kẹt Queue". Consumer không kịp xử lý, RAM Kafka cạn kiệt và sụp đổ. Microservice đứng im vì không thể giao tiếp.' },
+            'account': { cat: 'Tầng 3 - Microservices', title: 'Accounts Engine', isDanger: true, desc: 'Module quản lý sổ cái và số dư.', fatal: 'Distributed Transaction Deadlock: Trong Microservices, một giao dịch phải update nhiều bảng ở nhiều DB. Dưới tải cao từ Bank B, các giao dịch tranh chấp nhau gây ra Deadlock (khóa chéo CSDL). Thời gian phản hồi tăng từ 100ms lên vô hạn.' },
+            'payment': { cat: 'Tầng 3 - Microservices', title: 'Payments Engine', isDanger: true, desc: 'Xử lý thanh toán liên ngân hàng, thẻ.', fatal: 'Cascading Failure (Hiệu ứng Domino): Module Payment gọi sang module Account. Vì Account bị Deadlock, Payment cứ đứng đợi. Thread pool bị lấp đầy, Memory rò rỉ. Cuối cùng, hệ điều hành Kubernetes phải ép tắt (OOMKill) toàn bộ POD Payment.' },
+            'db': { cat: 'Tầng 4 - Data Fabric', title: 'Distributed Database Cluster', isDanger: true, desc: 'Cơ sở dữ liệu phân tán dùng chung cho toàn bộ các ngân hàng.', fatal: 'Thiếu phân lập dữ liệu (Tenant Isolation): Toàn bộ dữ liệu các ngân hàng nằm chung một Database cluster thay vì tách ra từng "Cell" (kiến trúc Cell-based). Khi DB bị Crash do lỗi từ 1 ngân hàng, toàn bộ dữ liệu của 10 ngân hàng khác cũng bị khóa không thể truy cập.' },
+            'k8s': { cat: 'Tầng 4 - Infrastructure', title: 'Kubernetes Cluster (Flat)', isDanger: true, desc: 'Môi trường chứa các Container ứng dụng.', fatal: 'Cấu trúc phẳng sai lầm: Đội ngũ thiết kế không tạo các "Bulkheads" (vách ngăn cách ly) giữa các Tenant. Lỗi tràn bộ nhớ của Bank B đã lan sang các Node vật lý chứa ứng dụng của Bank A, làm sập toàn bộ Data Center.' },
+            
+            // Các node không lỗi
+            'tenant1': { cat: 'Tầng 1 - Client', title: 'Bank A App', isDanger: false, desc: 'Khách hàng đang hoạt động bình thường, nhưng bị vạ lây.', fatal: '' },
+            'baas': { cat: 'Tầng 1 - Partner', title: 'Fintech / BaaS', isDanger: false, desc: 'Các đối tác ví điện tử bị đứt kết nối hoàn toàn.', fatal: '' },
+            'gateway': { cat: 'Tầng 2 - Cổng Giao Tiếp', title: 'API Gateway', isDanger: false, desc: 'Cửa ngõ xác thực.', fatal: '' },
+            'cif': { cat: 'Tầng 3 - Microservices', title: 'Customer Management', isDanger: false, desc: 'Quản lý thông tin khách hàng.', fatal: '' },
+            'lending': { cat: 'Tầng 3 - Microservices', title: 'Lending & Credit', isDanger: false, desc: 'Quản lý khoản vay.', fatal: '' },
+            'treasury': { cat: 'Tầng 3 - Microservices', title: 'Treasury', isDanger: false, desc: 'Nguồn vốn.', fatal: '' },
+            'data-lake': { cat: 'Tầng 4 - Data', title: 'Data Lakehouse', isDanger: false, desc: 'Phân tích dữ liệu.', fatal: '' },
+        };
+
+        const scene = document.getElementById('scene');
+        const container = document.getElementById('scene-container');
+        let isDragging = false, startX, startY, currentRx = 60, currentRz = -45, hasMoved = false;
+
+        container.addEventListener('mousedown', (e) => { isDragging = true; hasMoved = false; startX = e.clientX; startY = e.clientY; });
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            const deltaX = e.clientX - startX, deltaY = e.clientY - startY;
+            if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) hasMoved = true;
+            currentRz += deltaX * 0.4; currentRx -= deltaY * 0.4;
+            currentRx = Math.max(10, Math.min(85, currentRx));
+            scene.style.setProperty('--rx', `${currentRx}deg`); scene.style.setProperty('--rz', `${currentRz}deg`);
+            startX = e.clientX; startY = e.clientY;
+        });
+        window.addEventListener('mouseup', () => { isDragging = false; });
+
+        function showInfo(event, moduleId) {
+            if (hasMoved) { event.preventDefault(); return; }
+            const data = moduleData[moduleId];
+            if (!data) return;
+
+            const panel = document.getElementById('info-panel');
+            
+            document.getElementById('info-category').innerText = data.cat;
+            document.getElementById('info-category').style.color = data.isDanger ? '#ef4444' : '#38bdf8';
+            document.getElementById('info-title').innerText = data.title;
+            document.getElementById('info-desc').innerText = data.desc;
+            document.getElementById('fatal-text').innerText = data.fatal;
+
+            if(data.isDanger) {
+                panel.classList.add('danger-mode');
+            } else {
+                panel.classList.remove('danger-mode');
+                panel.style.borderTopColor = '#38bdf8';
+            }
+
+            panel.classList.add('show');
+            event.stopPropagation();
+        }
+
+        function closeInfo() { document.getElementById('info-panel').classList.remove('show'); }
+        document.body.addEventListener('click', function(e) {
+            if (!e.target.closest('.box') && !e.target.closest('.event-bus') && !e.target.closest('.info-panel')) closeInfo();
+        });
+    </script>
+</body>
+</html>
